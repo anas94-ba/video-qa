@@ -6,14 +6,29 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
+def _env(name: str, default: str) -> str:
+    """Env var, or the default when it is unset or blank (e.g. `TOP_K=` in a .env file)."""
+    value = os.getenv(name, "").strip()
+    return value or default
+
+
+def _env_int(name: str, default: int) -> int:
+    value = _env(name, str(default))
+    try:
+        return int(value)
+    except ValueError:
+        raise RuntimeError(f"{name} must be an integer, got {value!r}") from None
+
+
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT / "cache"
 STATIC_DIR = ROOT / "static"
 
-CHAT_MODEL = os.getenv("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
-EMBED_MODEL = os.getenv("GEMINI_EMBED_MODEL", "gemini-embedding-001")
-CHUNK_SECONDS = int(os.getenv("CHUNK_SECONDS", "45"))
-TOP_K = int(os.getenv("TOP_K", "6"))
+CHAT_MODEL = _env("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
+EMBED_MODEL = _env("GEMINI_EMBED_MODEL", "gemini-embedding-001")
+CHUNK_SECONDS = _env_int("CHUNK_SECONDS", 45)
+TOP_K = _env_int("TOP_K", 6)
 MAX_HISTORY = 4
 MAX_QUESTION_CHARS = 1000
 
