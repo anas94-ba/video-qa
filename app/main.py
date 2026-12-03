@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config, rag
@@ -53,7 +53,15 @@ class HistoryItem(BaseModel):
 class AskReq(BaseModel):
     video_id: str = Field(pattern=r"^[A-Za-z0-9_-]{11}$")
     question: str = Field(min_length=1, max_length=config.MAX_QUESTION_CHARS)
-    history: list[HistoryItem] = Field(default_factory=list, max_length=20)
+    history: list[HistoryItem] = Field(default_factory=list)
+
+    @field_validator("history", mode="before")
+    @classmethod
+    def keep_recent_history(cls, value):
+        # Older turns are never used, so trim instead of rejecting long conversations.
+        if isinstance(value, list):
+            return value[-config.MAX_HISTORY:]
+        return value
 
 
 @app.post("/api/index")

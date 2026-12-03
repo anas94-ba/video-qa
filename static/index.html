@@ -189,7 +189,7 @@ $("askForm").onsubmit = async ev => {
   addMsg("user", q);
   const wait = addMsg("bot", I18N[lang].thinking);
   try{
-    const d = await api("/api/ask", {video_id:videoId, question:q, history});
+    const d = await api("/api/ask", {video_id:videoId, question:q, history:history.slice(-4)});
     fill(wait, d.answer, d.sources);
     history.push({role:"user", text:q}, {role:"assistant", text:d.answer});
   }catch(e){ wait.textContent = errText(e); }
