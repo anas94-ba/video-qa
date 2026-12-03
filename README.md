@@ -4,7 +4,7 @@
 
 Ask Video transforms long-form video content into an interactive knowledge source. Users can ask questions in Arabic or English and receive context-grounded answers with clickable timestamps that take them directly to the relevant moment in the video.
 
-**[Live Demo](https://deploy.ghaymah.systems/l) · [GitHub Repository](https://github.com/anas94-ba/video-qa)**
+**[Live Demo](https://video-qa-http-2e832e6a.hosted.cumin.dev/) · [GitHub Repository](https://github.com/anas94-ba/video-qa)**
 
 ![Ask Video](images/image.png)
 
@@ -139,7 +139,7 @@ The application includes several mechanisms designed to improve reliability:
 The application is deployed as an MVP on Ghaymah Cloud.
 
 **Live Application:**  
-https://deploy.ghaymah.systems/l
+https://video-qa-http-2e832e6a.hosted.cumin.dev/
 
 ## Getting Started
 
