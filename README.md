@@ -1,17 +1,165 @@
-# اسأل فيديو · Ask Video
+# Ask Video | اسأل فيديو
 
-Ask questions about a YouTube video (or a podcast on YouTube). Every answer cites the exact time, and clicking a time jumps the player there. Runs on the **free Gemini API**. UI in Arabic and English.
+**A bilingual Arabic-English RAG application for asking questions about YouTube videos and podcasts.**
 
-اسأل عن فيديو يوتيوب أو بودكاست، وستحصل على إجابة مع الدقيقة والثانية، والضغط على الوقت ينقلك إليه في المشغّل.
+Ask Video transforms long-form video content into an interactive knowledge source. Users can ask questions in Arabic or English and receive context-grounded answers with clickable timestamps that take them directly to the relevant moment in the video.
 
-![اAsk Video](images/image.png)
-## Requirements / المتطلبات
-- Python 3.10+  (بايثون 3.10 أو أعلى)
-- مفتاح Gemini مجاني
+**[Live Demo](https://deploy.ghaymah.systems/l) · [GitHub Repository](https://github.com/anas94-ba/video-qa)**
 
-## Run / تشغيل
-**Windows (PowerShell):**
+![Ask Video](images/image.png)
+
+---
+
+## Key Features
+
+- **Bilingual Experience:** Ask questions and receive answers in Arabic or English.
+- **Retrieval-Augmented Generation (RAG):** Retrieves relevant video segments before generating answers.
+- **Timestamp Citations:** Answers include clickable timestamps linked to the original video.
+- **Automatic Transcription Fallback:** Uses Gemini transcription when YouTube captions are unavailable.
+- **Semantic Search:** Retrieves relevant content using Gemini embeddings and cosine similarity.
+- **Local Embedding Cache:** Avoids unnecessary reprocessing of previously indexed videos.
+- **Error Handling:** Structured API errors, localized messages, and retry mechanisms for supported transient failures.
+- **Docker Support:** Containerized deployment using Docker.
+
+## Technology Stack
+
+| Category | Technologies |
+|---|---|
+| Backend | Python, FastAPI |
+| LLM | Google Gemini API |
+| Embeddings | Gemini Embeddings |
+| Retrieval | NumPy, Cosine Similarity |
+| Video Processing | YouTube Transcript API, yt-dlp, FFmpeg |
+| Testing | Pytest |
+| Deployment | Docker, Ghaymah Cloud |
+
+## Architecture
+
+Ask Video follows a Retrieval-Augmented Generation (RAG) architecture.
+
+```text
+              YouTube URL
+                   |
+                   v
+          Transcript Extraction
+                   |
+            +------+------+
+            |             |
+         Captions    Audio Fallback
+                         |
+                       Gemini
+            |             |
+            +------+------+
+                   |
+                   v
+              Text Chunking
+              (~45 seconds)
+                   |
+                   v
+             Gemini Embeddings
+                   |
+                   v
+              Local Cache
+                   |
+                   v
+             User Question
+                   |
+                   v
+             Query Embedding
+                   |
+                   v
+          Cosine Similarity Search
+                   |
+                   v
+          Top 6 Relevant Chunks
+                   |
+                   v
+               Gemini API
+                   |
+                   v
+          Context-Grounded Answer
+                   |
+                   v
+            Timestamp Citations
 ```
+
+## How It Works
+
+### 1. Video Ingestion
+
+The user submits a YouTube URL.
+
+- Retrieves timestamped captions using `youtube-transcript-api`.
+- If captions are unavailable, downloads the audio using `yt-dlp` and FFmpeg.
+- Uses Gemini to transcribe the audio.
+- Deletes the temporary downloaded audio file after transcription.
+
+### 2. Text Chunking
+
+The extracted transcript is divided into approximately 45-second segments.
+
+Each chunk retains its original starting timestamp to support source references and timestamp navigation.
+
+### 3. Embedding Generation
+
+- Generates embeddings using the Gemini API.
+- Stores embeddings and associated metadata in local files.
+- Uses NumPy for vector operations.
+- Reuses cached embeddings to avoid unnecessary API calls.
+
+### 4. Semantic Retrieval
+
+When a user asks a question:
+
+- Generates an embedding for the question.
+- Calculates cosine similarity against indexed video chunks.
+- Retrieves the six most relevant chunks.
+- Passes the retrieved context to Gemini.
+
+### 5. Answer Generation and Citations
+
+Gemini generates an answer in the language of the user's question.
+
+The application provides timestamp references in `[MM:SS]` format and validates cited timestamps against the original indexed chunks before returning the response.
+
+## Engineering & Reliability
+
+The application includes several mechanisms designed to improve reliability:
+
+- Structured API error responses with meaningful error codes.
+- Automatic retries for supported transient API failures.
+- Validation of user requests and video URLs.
+- Detection and rebuilding of corrupted cache files.
+- Localized error messages for Arabic and English users.
+- Pytest-based automated testing.
+- Validation of generated timestamp citations against indexed source segments.
+
+## Live Deployment
+
+The application is deployed as an MVP on Ghaymah Cloud.
+
+**Live Application:**  
+https://deploy.ghaymah.systems/l
+
+## Getting Started
+
+### Requirements
+
+- Python 3.10+
+- Google Gemini API key
+
+### Clone the Repository
+
+```bash
+git clone https://github.com/anas94-ba/video-qa.git
+cd video-qa
+```
+
+### Run Locally
+
+**Windows (PowerShell)**
+
+```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -19,75 +167,180 @@ copy .env.example .env
 uvicorn app.main:app --reload
 ```
 
-**Linux / macOS:**
-```
+**Linux / macOS**
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
 uvicorn app.main:app --reload
 ```
-Open http://127.0.0.1:8000 · Tests: `pip install -r requirements-dev.txt && pytest`
 
-## How it works
-1. Captions with timestamps via `youtube-transcript-api`. No captions? Audio is downloaded (`yt-dlp` + `ffmpeg`) and transcribed by Gemini, then the uploaded file is deleted.
-2. Text is grouped into ~45 s chunks, each keeping its start time.
-3. Chunks are embedded with Gemini and cached in `cache/` (numpy cosine search, no vector DB needed).
-4. For a question: top 6 chunks → Gemini answers in the question's language and cites `[MM:SS]`.
+Add your Gemini API key to the `.env` file according to `.env.example`.
 
-## Docker
+Open the application:
 
-**With Docker Compose (recommended) / باستخدام Docker Compose:**
+http://127.0.0.1:8000
 
-```bash
-cp .env.example .env      # ضع مفتاح Gemini داخل .env / add your Gemini key
-docker compose up --build
-```
+## Docker Deployment
 
-**Without Compose / بدون Compose:**
+The application can also be built and run using Docker.
+
+### 1. Build the Image
 
 ```bash
-docker build -t video-qa .
-docker run -p 8000:8000 --env-file .env -v "$(pwd)/cache:/app/cache" video-qa
+docker build -t ask-video .
 ```
 
-Open <http://localhost:8000>
+### 2. Run the Container
 
-- `ffmpeg` is included in the image (needed when a video has no captions).
-- The `cache/` folder is mounted so embeddings survive restarts.
-- الصورة تتضمن `ffmpeg`، ومجلد `cache/` محفوظ حتى لا تضيع البيانات عند إعادة التشغيل.
+```bash
+docker run -p 8000:8000 --env-file .env -v "$(pwd)/cache:/app/cache" ask-video
+```
 
-> **Windows (PowerShell):** replace `$(pwd)` with `${PWD}`.
+Open:
 
-## API
-`POST /api/index` `{"url": "..."}` → `{"video_id", "chunks"}`
+http://localhost:8000
 
-`POST /api/ask` `{"video_id", "question", "history": [{"role","text"}]}` →
+**Docker Notes:**
+
+- FFmpeg is included in the Docker image for audio processing when YouTube captions are unavailable.
+- The `cache/` directory is mounted to preserve locally stored embeddings across container restarts.
+- On Windows PowerShell, replace `$(pwd)` with `${PWD}`.
+
+## API Reference
+
+### Index a Video
+
+`POST /api/index`
+
+**Request:**
+
+```json
+{
+  "url": "https://www.youtube.com/watch?v=VIDEO_ID"
+}
+```
+
+**Response:**
+
+```json
+{
+  "video_id": "...",
+  "chunks": 25
+}
+```
+
+### Ask a Question
+
+`POST /api/ask`
+
+**Request:**
+
+```json
+{
+  "video_id": "...",
+  "question": "What is the main topic?",
+  "history": [
+    {
+      "role": "user",
+      "text": "Previous question"
+    }
+  ]
+}
+```
+
+**Response:**
+
 ```json
 {
   "answer": "He explains X [03:25] and then Y [07:10].",
-  "sources":   [{"start": 205, "label": "03:25", "text": "..."}],
-  "retrieved": ["03:25", "05:40", "07:10"]
+  "sources": [
+    {
+      "start": 205,
+      "label": "03:25",
+      "text": "..."
+    }
+  ],
+  "retrieved": [
+    "03:25",
+    "05:40",
+    "07:10"
+  ]
 }
 ```
-`sources` = chunks the answer actually cites (validated against real chunks). `retrieved` = everything the model was shown.
 
-## Errors
-Every failure returns `{"error": {"code", "message"}}` with a proper HTTP status, and the UI shows a localized message.
+**Response Fields:**
 
-| Code | Meaning |
+- `answer`: Generated answer with timestamp citations.
+- `sources`: Chunks actually cited in the answer, validated against indexed content.
+- `retrieved`: All retrieved timestamps provided to the language model.
+
+## Error Handling
+
+All API failures return a structured response:
+
+```json
+{
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "Human-readable error message"
+  }
+}
+```
+
+The application handles errors including:
+
+| Error Category | Examples |
 |---|---|
-| `INVALID_URL`, `INVALID_REQUEST` | bad link / empty or too-long question |
-| `MISSING_API_KEY`, `INVALID_API_KEY`, `MODEL_NOT_FOUND` | key or model misconfigured |
-| `RATE_LIMITED`, `GEMINI_UNAVAILABLE`, `NETWORK` | free-tier limit, busy or offline (retried automatically) |
-| `VIDEO_UNAVAILABLE`, `AGE_RESTRICTED`, `YOUTUBE_BLOCKED` | video can't be read |
-| `EMPTY_TRANSCRIPT`, `YTDLP_MISSING`, `FFMPEG_MISSING`, `DOWNLOAD_FAILED`, `DOWNLOAD_TIMEOUT`, `TRANSCRIPTION_FAILED` | no captions / fallback problems |
-| `EMPTY_RESPONSE`, `EMBEDDING_FAILED`, `NOT_INDEXED`, `INTERNAL` | model or server problems |
+| Request Validation | `INVALID_URL`, `INVALID_REQUEST` |
+| API Configuration | `MISSING_API_KEY`, `INVALID_API_KEY`, `MODEL_NOT_FOUND` |
+| API Availability | `RATE_LIMITED`, `GEMINI_UNAVAILABLE`, `NETWORK` |
+| Video Access | `VIDEO_UNAVAILABLE`, `AGE_RESTRICTED`, `YOUTUBE_BLOCKED` |
+| Transcription | `EMPTY_TRANSCRIPT`, `DOWNLOAD_FAILED`, `TRANSCRIPTION_FAILED` |
+| Retrieval & Processing | `EMBEDDING_FAILED`, `NOT_INDEXED`, `INTERNAL` |
 
-## Notes
-- Free-tier Gemini data may be used by Google to improve its products; don't send sensitive content.
-- YouTube links only for now.
-- Corrupt cache files are detected and rebuilt automatically.
+Supported transient failures are retried automatically.
+
+## Testing
+
+Run automated tests using Pytest:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+## Current Limitations
+
+Ask Video is currently an MVP. Some capabilities are intentionally outside its current scope:
+
+- No user authentication or account management.
+- YouTube URLs are currently supported.
+- Embeddings are stored locally rather than in a dedicated vector database.
+- Advanced production monitoring and distributed tracing are not currently implemented.
+- Cache persistence depends on the hosting environment and its storage configuration.
+
+## Privacy Considerations
+
+The application uses the Gemini API for embedding generation, transcription, and answer generation.
+
+Google's Gemini API data-handling terms may differ depending on the service and usage tier. Users should avoid submitting sensitive information.
+
+Temporary downloaded audio is deleted after transcription.
+
+## Future Improvements
+
+Potential areas for further development include:
+
+- Dedicated vector database integration.
+- Retrieval and answer quality evaluation.
+- LLM tracing and performance monitoring.
+- Token usage and cost tracking.
+- Authentication and user-specific video libraries.
+- Advanced retrieval optimization.
 
 ## License
-MIT
+
+This project is licensed under the MIT License.
