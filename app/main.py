@@ -90,7 +90,7 @@ def ask(req: AskReq):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "gemini_key_configured": bool(config.api_key())}
+        return {"ok": True, "gemini_key_configured": bool(config.api_key()), "demo_mode": config.DEMO_MODE}
 
 
 @app.get("/")

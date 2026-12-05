@@ -341,6 +341,25 @@ Potential areas for further development include:
 - Authentication and user-specific video libraries.
 - Advanced retrieval optimization.
 
+## Demo mode (no API key)
+
+Run the app offline with two bundled sample transcripts:
+
+```bash
+DEMO_MODE=1 uvicorn app.main:app      # Windows PowerShell: $env:DEMO_MODE="1"; uvicorn app.main:app
+```
+
+Paste one of these ids instead of a YouTube link:
+
+| Id | Language | Topic |
+|---|---|---|
+| `demoRagEn01` | English | RAG basics |
+| `demoMealAr1` | Arabic | Introduction to MEAL |
+
+Demo mode uses a hashing embedder and answers by quoting the closest excerpts with their timestamps.
+It needs no Gemini key and is meant for trying the UI and for tests; it is not a quality benchmark.
+The samples are synthetic transcripts, not real videos, so the YouTube player will not load them.
+
 ## License
 
 This project is licensed under the MIT License.

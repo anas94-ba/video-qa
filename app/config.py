@@ -24,9 +24,9 @@ def _env_int(name: str, default: int) -> int:
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT / "cache"
 STATIC_DIR = ROOT / "static"
-
+DEMO_MODE = _env("DEMO_MODE", "0").lower() in ("1", "true", "yes")  # offline: sample videos, no Gemini
 CHAT_MODEL = _env("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
-EMBED_MODEL = _env("GEMINI_EMBED_MODEL", "gemini-embedding-001")
+EMBED_MODEL = "demo-hash-v1" if DEMO_MODE else _env("GEMINI_EMBED_MODEL", "gemini-embedding-001")
 CHUNK_SECONDS = _env_int("CHUNK_SECONDS", 45)
 TOP_K = _env_int("TOP_K", 6)
 MAX_VIDEO_MINUTES = _env_int("MAX_VIDEO_MINUTES", 180)  # 0 = no limit
