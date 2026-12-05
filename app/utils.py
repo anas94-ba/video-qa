@@ -17,7 +17,15 @@ def video_id_from(url: str) -> str:
         return url
     raise AppError("INVALID_URL", "Not a valid YouTube link.", 400)
 
-
+def ensure_within_limit(seconds: float, limit_minutes: int, hint: str = "") -> None:
+    """Raise VIDEO_TOO_LONG when the video is longer than the limit (0 means no limit)."""
+    if limit_minutes > 0 and seconds > limit_minutes * 60:
+        raise AppError(
+            "VIDEO_TOO_LONG",
+            f"This video is about {round(seconds / 60)} minutes long; the limit is {limit_minutes} minutes.{hint}",
+            422,
+        )
+        
 def fmt(sec: float) -> str:
     sec = int(sec)
     h, m, s = sec // 3600, (sec % 3600) // 60, sec % 60
