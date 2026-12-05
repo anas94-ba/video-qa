@@ -29,6 +29,8 @@ CHAT_MODEL = _env("GEMINI_CHAT_MODEL", "gemini-2.5-flash")
 EMBED_MODEL = _env("GEMINI_EMBED_MODEL", "gemini-embedding-001")
 CHUNK_SECONDS = _env_int("CHUNK_SECONDS", 45)
 TOP_K = _env_int("TOP_K", 6)
+MAX_VIDEO_MINUTES = _env_int("MAX_VIDEO_MINUTES", 180)  # 0 = no limit
+MAX_AUDIO_MINUTES = _env_int("MAX_AUDIO_MINUTES", 60)  # videos without captions; 0 = no limit
 MAX_HISTORY = 4
 MAX_QUESTION_CHARS = 1000
 

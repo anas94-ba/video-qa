@@ -13,6 +13,7 @@ from youtube_transcript_api import YouTubeTranscriptApi
 from . import config
 from .errors import AppError
 from .gemini import call, client
+from .utils import ensure_within_limit
 
 log = logging.getLogger("askvideo")
 
@@ -49,6 +50,23 @@ def fetch_captions(video_id: str):
         log.warning("Caption fetch failed (%s: %s); trying audio fallback", name, e)
         return None
 
+def _video_seconds(video_id: str) -> float:
+    """Ask yt-dlp for the video length without downloading anything."""
+    try:
+        done = subprocess.run(
+            ["yt-dlp", "--skip-download", "--no-playlist", "--print", "duration",
+             f"https://www.youtube.com/watch?v={video_id}"],
+            check=True, capture_output=True, encoding="utf-8", errors="replace", timeout=60,
+        )
+        return float(done.stdout.strip().splitlines()[-1])
+    except subprocess.TimeoutExpired as e:
+        raise AppError("DOWNLOAD_TIMEOUT", "Reading the video details took too long.", 504) from e
+    except subprocess.CalledProcessError as e:
+        log.warning("yt-dlp could not read the duration: %s", (e.stderr or "")[-300:])
+        raise AppError("DOWNLOAD_FAILED", "Could not read this video's details.", 502) from e
+    except (ValueError, IndexError) as e:
+        raise AppError("VIDEO_UNSUPPORTED", "Live streams and videos with an unknown length aren't supported.", 422) from e
+
 
 def transcribe_with_gemini(video_id: str):
     """Fallback for videos without captions: download audio and let Gemini transcribe it."""
@@ -56,7 +74,10 @@ def transcribe_with_gemini(video_id: str):
         raise AppError("YTDLP_MISSING", "No captions found and yt-dlp is not installed (pip install yt-dlp).", 422)
     if not shutil.which("ffmpeg"):
         raise AppError("FFMPEG_MISSING", "No captions found and ffmpeg is not installed (needed to extract audio).", 422)
-
+    ensure_within_limit(
+    _video_seconds(video_id), config.MAX_AUDIO_MINUTES,
+    " Videos without captions need audio transcription, which has a shorter limit.",
+    )
     tmp = tempfile.mkdtemp()
     uploaded = None
     try:

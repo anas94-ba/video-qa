@@ -10,7 +10,7 @@ from . import cache, config
 from .errors import AppError
 from .gemini import call, client
 from .transcript import fetch_captions, transcribe_with_gemini
-from .utils import cited_chunks, fmt, make_chunks, video_id_from
+from .utils import cited_chunks, ensure_within_limit, fmt, make_chunks, video_id_from
 
 log = logging.getLogger("askvideo")
 INDEX: dict[str, dict] = {}  # video_id -> {"chunks": [...], "vecs": np.ndarray}
@@ -55,6 +55,7 @@ def index_video(url: str) -> dict:
             chunks = make_chunks(segments, config.CHUNK_SECONDS)
             if not chunks:
                 raise AppError("EMPTY_TRANSCRIPT", "This video has no readable transcript.", 422)
+            ensure_within_limit(chunks[-1]["start"], config.MAX_VIDEO_MINUTES)
             vecs = embed([c["text"] for c in chunks], "RETRIEVAL_DOCUMENT")
             item = INDEX[video_id] = {"chunks": chunks, "vecs": vecs}
             try:
