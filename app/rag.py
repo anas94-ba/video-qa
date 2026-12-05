@@ -6,7 +6,7 @@ import threading
 import numpy as np
 from google.genai import types
 
-from . import config
+from . import cache, config
 from .errors import AppError
 from .gemini import call, client
 from .transcript import fetch_captions, transcribe_with_gemini
@@ -36,26 +36,11 @@ def embed(texts: list[str], task: str) -> np.ndarray:
     return arr / norms
 
 
-def _load_cache(video_id: str):
-    path = config.CACHE_DIR / f"{video_id}.json"
-    if not path.exists():
-        return None
-    try:
-        data = json.loads(path.read_text("utf-8"))
-        vecs = np.array(data["vecs"], dtype=np.float32)
-        chunks = data["chunks"]
-        if vecs.ndim != 2 or len(vecs) != len(chunks) or not chunks:
-            raise ValueError("cache shape mismatch")
-        return {"chunks": chunks, "vecs": vecs}
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        log.warning("Corrupt cache for %s (%s); rebuilding", video_id, e)
-        path.unlink(missing_ok=True)
-        return None
 
 
 def get_index(video_id: str):
     if video_id not in INDEX:
-        cached = _load_cache(video_id)
+        cached = cache.load(video_id)
         if cached:
             INDEX[video_id] = cached
     return INDEX.get(video_id)
@@ -72,10 +57,8 @@ def index_video(url: str) -> dict:
                 raise AppError("EMPTY_TRANSCRIPT", "This video has no readable transcript.", 422)
             vecs = embed([c["text"] for c in chunks], "RETRIEVAL_DOCUMENT")
             item = INDEX[video_id] = {"chunks": chunks, "vecs": vecs}
-            try:
-                config.CACHE_DIR.mkdir(exist_ok=True)
-                (config.CACHE_DIR / f"{video_id}.json").write_text(
-                    json.dumps({"chunks": chunks, "vecs": vecs.tolist()}), "utf-8")
+                        try:
+                cache.save(video_id, chunks, vecs)
             except OSError as e:
                 log.warning("Could not write cache: %s", e)
     return {"video_id": video_id, "chunks": len(item["chunks"])}
