@@ -31,6 +31,9 @@ CHUNK_SECONDS = _env_int("CHUNK_SECONDS", 45)
 TOP_K = _env_int("TOP_K", 6)
 MAX_VIDEO_MINUTES = _env_int("MAX_VIDEO_MINUTES", 180)  # 0 = no limit
 MAX_AUDIO_MINUTES = _env_int("MAX_AUDIO_MINUTES", 60)  # videos without captions; 0 = no limit
+RATE_LIMIT_INDEX_PER_HOUR = _env_int("RATE_LIMIT_INDEX_PER_HOUR", 10)  # per IP; 0 = off
+RATE_LIMIT_ASK_PER_MINUTE = _env_int("RATE_LIMIT_ASK_PER_MINUTE", 10)  # per IP; 0 = off
+TRUST_PROXY = _env("TRUST_PROXY", "0").lower() in ("1", "true", "yes")  # behind one reverse proxy
 MAX_HISTORY = 4
 MAX_QUESTION_CHARS = 1000
 

@@ -2,7 +2,7 @@
 import logging
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, field_validator
@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config, rag
 from .errors import AppError
+from .ratelimit import RateLimiter, client_ip
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("askvideo")
@@ -63,13 +64,23 @@ class AskReq(BaseModel):
             return value[-config.MAX_HISTORY:]
         return value
 
+index_limiter = RateLimiter(config.RATE_LIMIT_INDEX_PER_HOUR, 3600)
+ask_limiter = RateLimiter(config.RATE_LIMIT_ASK_PER_MINUTE, 60)
 
-@app.post("/api/index")
+
+def limit_index(request: Request) -> None:
+    index_limiter.check(client_ip(request))
+
+
+def limit_ask(request: Request) -> None:
+    ask_limiter.check(client_ip(request))
+
+@app.post("/api/index", dependencies=[Depends(limit_index)])
 def index_video(req: IndexReq):
     return rag.index_video(req.url)
 
 
-@app.post("/api/ask")
+@app.post("/api/ask", dependencies=[Depends(limit_ask)])
 def ask(req: AskReq):
     question = req.question.strip()
     if not question:
