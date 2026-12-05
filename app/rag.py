@@ -57,11 +57,12 @@ def index_video(url: str) -> dict:
                 raise AppError("EMPTY_TRANSCRIPT", "This video has no readable transcript.", 422)
             vecs = embed([c["text"] for c in chunks], "RETRIEVAL_DOCUMENT")
             item = INDEX[video_id] = {"chunks": chunks, "vecs": vecs}
-                        try:
+            try:
                 cache.save(video_id, chunks, vecs)
             except OSError as e:
                 log.warning("Could not write cache: %s", e)
     return {"video_id": video_id, "chunks": len(item["chunks"])}
+
 
 
 def _clean_history(history: list[dict]) -> str:
