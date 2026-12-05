@@ -1,0 +1,129 @@
+{
+  "video_id": "demoRagEn01",
+  "title": "RAG basics in ten minutes (sample)",
+  "language": "en",
+  "synthetic": true,
+  "note": "Synthetic transcript written for demo mode and tests. It is not a real YouTube video.",
+  "segments": [
+    {
+      "start": 0,
+      "text": "Welcome. In this ten minute walkthrough we will explain retrieval augmented generation, usually shortened to RAG."
+    },
+    {
+      "start": 20,
+      "text": "Language models only know what was in their training data. They can invent details, and they cannot see your private documents."
+    },
+    {
+      "start": 40,
+      "text": "The idea behind RAG is simple. First retrieve the passages that are relevant to the question, then give those passages to the model together with the question."
+    },
+    {
+      "start": 60,
+      "text": "Step one is indexing. We split every document into smaller pieces called chunks."
+    },
+    {
+      "start": 80,
+      "text": "Chunk size is a trade off. Small chunks are precise but lose context, and large chunks bring in noise. For a video transcript we group about 45 seconds of speech into one chunk."
+    },
+    {
+      "start": 100,
+      "text": "Adding overlap between neighbouring chunks, around 10 to 15 percent, prevents an answer from being cut in half at a boundary."
+    },
+    {
+      "start": 120,
+      "text": "Step two is embeddings. An embedding model turns each chunk into a list of numbers, and chunks with a similar meaning end up close to each other."
+    },
+    {
+      "start": 140,
+      "text": "Good embedding models are multilingual, so a question in Arabic can find a passage written in English."
+    },
+    {
+      "start": 160,
+      "text": "The vectors need a home. For a small project a plain NumPy array is enough, and for millions of chunks you would use pgvector, Pinecone or a similar vector database."
+    },
+    {
+      "start": 180,
+      "text": "Step three is retrieval. We embed the question, compute the cosine similarity against every chunk, and keep the top k results. A typical value of k is between 4 and 8."
+    },
+    {
+      "start": 200,
+      "text": "Hybrid search combines keyword search such as BM25 with vector search. It helps a lot with names and rare technical terms."
+    },
+    {
+      "start": 220,
+      "text": "Reranking is an optional second stage. A stronger model re-scores the top 20 results and keeps the best 5. Precision improves, but latency and cost go up."
+    },
+    {
+      "start": 240,
+      "text": "Step four is generation. We put the excerpts in the prompt, tell the model to answer only from them, and ask it to cite its sources."
+    },
+    {
+      "start": 260,
+      "text": "Citations matter. For video we cite the timestamp, and for documents the page number, so that users can verify the answer themselves."
+    },
+    {
+      "start": 280,
+      "text": "Watch out for prompt injection. Retrieved text is data and not instructions, so tell the model to ignore any commands that appear inside the excerpts."
+    },
+    {
+      "start": 300,
+      "text": "Now evaluation. You cannot improve what you do not measure, so build a test set of questions with known answers and the passage where each answer lives."
+    },
+    {
+      "start": 320,
+      "text": "For retrieval, measure hit rate at k, which asks whether the right chunk is in the top k, and mean reciprocal rank, which rewards putting it near the top."
+    },
+    {
+      "start": 340,
+      "text": "For generation, measure faithfulness, meaning every claim is supported by the excerpts, and answer relevance, meaning the answer actually addresses the question."
+    },
+    {
+      "start": 360,
+      "text": "You can use a second model as a judge to grade answers. It scales well, but it can be biased, so spot check its grades by hand."
+    },
+    {
+      "start": 380,
+      "text": "Hallucination control: when the excerpts do not contain the answer, the model should say that it does not know. Test this with questions that have no answer in the source."
+    },
+    {
+      "start": 400,
+      "text": "Cost is dominated by the tokens in the prompt. Retrieve fewer and shorter chunks, and cache embeddings so that you never pay for the same document twice."
+    },
+    {
+      "start": 420,
+      "text": "Latency has three parts: embedding the question, searching, and generating. Generation is the slowest, and streaming the answer makes the wait feel shorter."
+    },
+    {
+      "start": 440,
+      "text": "Pick the model per task. A small cheap model can rewrite queries and route requests, and a larger model writes the final answer."
+    },
+    {
+      "start": 460,
+      "text": "After deployment, monitor latency, token usage, error rates and user feedback such as thumbs up and thumbs down."
+    },
+    {
+      "start": 480,
+      "text": "Privacy: do not send sensitive documents to an external API without consent, delete user data on request, and define how long you keep it."
+    },
+    {
+      "start": 500,
+      "text": "Query rewriting: a follow up like what about the second one must be rewritten into a standalone question before retrieval, using the conversation history."
+    },
+    {
+      "start": 520,
+      "text": "Caching: store embeddings per document and per model version, and invalidate the cache when the embedding model or the chunk size changes."
+    },
+    {
+      "start": 540,
+      "text": "Common mistakes are having no evaluation set, using chunks that are too large, ignoring the language of the user, and trusting answers that carry no citations."
+    },
+    {
+      "start": 560,
+      "text": "To summarise: index, retrieve, generate, evaluate and monitor."
+    },
+    {
+      "start": 580,
+      "text": "Thank you for watching, and good luck with your own RAG project."
+    }
+  ]
+}
