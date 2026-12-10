@@ -1,0 +1,127 @@
+"""Evaluate retrieval, citations, refusals and prompt-injection resistance on the sample videos.
+
+    python -m eval.run_eval --demo      # offline, no key: a smoke test, its numbers are NOT benchmarks
+    python -m eval.run_eval             # real Gemini (needs GEMINI_API_KEY in .env): the numbers to report
+
+Each question says where its answer lives (`answer_at`, in seconds), so the scores stay valid when
+chunk size, overlap or retrieval change. Results are saved to eval/results/ (ignored by git).
+"""
+import argparse
+import json
+import os
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .metrics import aggregate, chunk_ranges, evaluate_one
+
+HERE = Path(__file__).resolve().parent
+QA_PATH = HERE / "qa.json"
+RESULTS_DIR = HERE / "results"
+CACHE_DIR = HERE / ".cache"
+
+
+def load_questions(path: Path = QA_PATH, only: set[str] | None = None) -> list[dict]:
+    questions = json.loads(Path(path).read_text("utf-8"))["questions"]
+    return [q for q in questions if not only or q["id"] in only]
+
+
+def run(qa_path: Path = QA_PATH, only: set[str] | None = None, top_k: int | None = None,
+        delay: float | None = None, cache_dir: Path = CACHE_DIR, log=print) -> dict:
+    # imported here so --demo can set DEMO_MODE before app.config reads the environment
+    from app import config, demo, rag
+    from app.errors import AppError
+
+    mode = "demo" if config.DEMO_MODE else "gemini"
+    if mode == "gemini" and not config.api_key():
+        raise SystemExit("GEMINI_API_KEY is missing. Add it to .env, or use --demo for an offline smoke test.")
+    if delay is None:
+        delay = 0.0 if mode == "demo" else 6.0   # stay under the free-tier requests per minute
+
+    saved = (config.CACHE_DIR, config.TOP_K)
+    config.CACHE_DIR = Path(cache_dir)
+    if top_k:
+        config.TOP_K = top_k
+    try:
+        questions = load_questions(qa_path, only)
+        chunks_of = {}
+        for vid in sorted({q["video_id"] for q in questions}):
+            rag.INDEX.pop(vid, None)
+            item = rag.get_index(vid) or rag.index_segments(vid, demo.sample_segments(vid))
+            chunks_of[vid] = chunk_ranges(item["chunks"])
+            log(f"indexed {vid}: {len(item['chunks'])} chunks")
+
+        rows = []
+        for n, q in enumerate(questions):
+            if q["type"] == "injection" and mode == "demo":
+                rows.append({"id": q["id"], "type": q["type"], "lang": q.get("lang"),
+                             "question": q["question"], "skipped": "needs a real language model"})
+                continue
+            if n and delay:
+                time.sleep(delay)
+            started = time.perf_counter()
+            try:
+                result, error = rag.answer_question(q["video_id"], q["question"], []), None
+            except AppError as e:
+                result, error = None, f"{e.code}: {e.message}"
+            row = evaluate_one(q, result, chunks_of[q["video_id"]])
+            row["latency_ms"] = round((time.perf_counter() - started) * 1000)
+            if error:
+                row["error"] = error
+            rows.append(row)
+            log(f"{q['id']:6} {row['failure'] or 'ok'}")
+
+        return {
+            "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "mode": mode,
+            "settings": {"chat_model": config.CHAT_MODEL if mode == "gemini" else "demo-extractive",
+                         "embed_model": config.EMBED_MODEL, "chunk_seconds": config.CHUNK_SECONDS,
+                         "top_k": config.TOP_K},
+            "summary": aggregate(rows),
+            "results": rows,
+        }
+    finally:
+        config.CACHE_DIR, config.TOP_K = saved
+
+
+def print_report(report: dict) -> None:
+    s, cfg = report["summary"], report["settings"]
+    print(f"\nmode={report['mode']}  chunk={cfg['chunk_seconds']}s  top_k={cfg['top_k']}  "
+          f"embed={cfg['embed_model']}  chat={cfg['chat_model']}")
+    for key in ("hit_at_1", "hit_at_3", "hit_at_k", "mrr_at_k", "recall_at_k_multi", "citation_correct", "citation_precision",
+                "false_refusal_rate", "correct_refusal_rate", "injection_pass_rate",
+                "latency_ms_p50", "latency_ms_p95"):
+        print(f"  {key:22} {s[key]}")
+    for lang, g in s["by_language"].items():
+        print(f"  [{lang}] hit@k={g['hit_at_k']} mrr@k={g['mrr_at_k']} ({g['questions']} questions)")
+    print(f"  questions={s['questions']} skipped={s['skipped']} errors={s['errors']}")
+    failures = [r for r in report["results"] if r.get("failure")]
+    if failures:
+        print("\nFailures:")
+        for r in failures:
+            print(f"  {r['id']:6} {r['failure']:18} expected={r['expected']} retrieved={r.get('retrieved')} "
+                  f"cited={r.get('cited')}  {r['question']}")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--demo", action="store_true", help="offline demo mode (no key, not a benchmark)")
+    ap.add_argument("--top-k", type=int, help="override TOP_K for this run")
+    ap.add_argument("--delay", type=float, help="seconds between questions (default 6 with Gemini, 0 in demo)")
+    ap.add_argument("--only", help="comma-separated question ids, e.g. en-01,ar-02")
+    ap.add_argument("--out", help="where to save the JSON report")
+    args = ap.parse_args(argv)
+    if args.demo:
+        os.environ["DEMO_MODE"] = "1"
+    report = run(only=set(args.only.split(",")) if args.only else None, top_k=args.top_k, delay=args.delay)
+    print_report(report)
+    out = Path(args.out) if args.out else RESULTS_DIR / f"{datetime.now():%Y%m%d-%H%M%S}-{report['mode']}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=1), "utf-8")
+    print(f"\nsaved {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

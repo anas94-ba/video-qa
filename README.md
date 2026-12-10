@@ -303,6 +303,20 @@ The application handles errors including:
 
 Supported transient failures are retried automatically.
 
+## Evaluation
+
+`eval/qa.json` holds 25 questions (Arabic and English) over three sample transcripts. Each question
+records the second where its answer lives, so scores stay valid when chunking or retrieval changes.
+
+```bash
+python -m eval.run_eval --demo     # offline smoke test, numbers are NOT benchmarks
+python -m eval.run_eval            # real Gemini (needs GEMINI_API_KEY); numbers to report
+python -m eval.run_eval --top-k 3  # try another TOP_K
+```
+
+Metrics: hit@1/3/k and MRR (retrieval), citation correctness and precision, correct and false
+refusals, prompt-injection resistance, latency p50/p95. Reports are saved to `eval/results/`.
+
 ## Testing
 
 Run automated tests using Pytest:
