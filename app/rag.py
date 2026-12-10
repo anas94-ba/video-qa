@@ -45,6 +45,21 @@ def get_index(video_id: str):
     return INDEX.get(video_id)
 
 
+def index_segments(video_id: str, segments: list[dict]) -> dict:
+    """Chunk a transcript, check its length, embed it and store it (memory + disk cache)."""
+    chunks = make_chunks(segments, config.CHUNK_SECONDS)
+    if not chunks:
+        raise AppError("EMPTY_TRANSCRIPT", "This video has no readable transcript.", 422)
+    ensure_within_limit(chunks[-1]["start"], config.MAX_VIDEO_MINUTES)
+    vecs = embed([c["text"] for c in chunks], "RETRIEVAL_DOCUMENT")
+    item = INDEX[video_id] = {"chunks": chunks, "vecs": vecs}
+    try:
+        cache.save(video_id, chunks, vecs)
+    except OSError as e:
+        log.warning("Could not write cache: %s", e)
+    return item
+
+
 def index_video(url: str) -> dict:
     video_id = video_id_from(url)
     with _lock:  # one indexing job at a time keeps the free-tier rate limit safe
@@ -54,16 +69,7 @@ def index_video(url: str) -> dict:
                 segments = demo.sample_segments(video_id)
             else:
                 segments = fetch_captions(video_id) or transcribe_with_gemini(video_id)
-            chunks = make_chunks(segments, config.CHUNK_SECONDS)
-            if not chunks:
-                raise AppError("EMPTY_TRANSCRIPT", "This video has no readable transcript.", 422)
-            ensure_within_limit(chunks[-1]["start"], config.MAX_VIDEO_MINUTES)
-            vecs = embed([c["text"] for c in chunks], "RETRIEVAL_DOCUMENT")
-            item = INDEX[video_id] = {"chunks": chunks, "vecs": vecs}
-            try:
-                cache.save(video_id, chunks, vecs)
-            except OSError as e:
-                log.warning("Could not write cache: %s", e)
+            item = index_segments(video_id, segments)
     return {"video_id": video_id, "chunks": len(item["chunks"])}
 
 
@@ -99,18 +105,24 @@ Question: {question}"""
     return text
 
 
+def retrieve(item: dict, question: str) -> list[dict]:
+    """The TOP_K chunks closest to the question, best first: [{"score", "chunk"}]."""
+    q = embed([question], "RETRIEVAL_QUERY")[0]
+    scores = item["vecs"] @ q
+    top = np.argsort(scores)[::-1][:config.TOP_K]
+    return [{"score": float(scores[i]), "chunk": item["chunks"][i]} for i in top]
+
+
 def answer_question(video_id: str, question: str, history: list[dict]) -> dict:
     item = get_index(video_id)
     if not item:
         raise AppError("NOT_INDEXED", "Prepare the video first.", 404)
 
-    q = embed([question], "RETRIEVAL_QUERY")[0]
-    scores = item["vecs"] @ q
-    top = np.argsort(scores)[::-1][:config.TOP_K]
-    hits = sorted((item["chunks"][i] for i in top), key=lambda c: c["start"])
+    ranked = retrieve(item, question)
+    hits = sorted((r["chunk"] for r in ranked), key=lambda c: c["start"])
 
     if config.DEMO_MODE:
-        text = demo.answer(question, [(float(scores[i]), item["chunks"][i]) for i in top[:2]])
+        text = demo.answer(question, [(r["score"], r["chunk"]) for r in ranked[:2]])
     else:
         text = _generate(hits, question, history)
 
@@ -122,4 +134,5 @@ def answer_question(video_id: str, question: str, history: list[dict]) -> dict:
         "answer": text,
         "sources": [pack(c) for c in cited_chunks(text, hits)],      # chunks the answer cites
         "retrieved": [fmt(c["start"]) for c in hits],                  # everything the model was shown
+        "ranked": [{"start": int(r["chunk"]["start"]), "score": round(r["score"], 4)} for r in ranked],
     }
