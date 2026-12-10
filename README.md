@@ -317,6 +317,23 @@ python -m eval.run_eval --top-k 3  # try another TOP_K
 Metrics: hit@1/3/k and MRR (retrieval), citation correctness and precision, correct and false
 refusals, prompt-injection resistance, latency p50/p95. Reports are saved to `eval/results/`.
 
+## Evaluation
+
+`eval/qa.json` holds 25 questions (Arabic and English) over three sample transcripts. Each question
+records the second where its answer lives, so scores stay valid when chunking or retrieval changes.
+
+```bash
+python -m eval.run_eval --demo     # offline smoke test, numbers are NOT benchmarks
+python -m eval.run_eval            # real Gemini (needs GEMINI_API_KEY); numbers to report
+python -m eval.run_eval --top-k 3  # try another TOP_K
+```
+
+Metrics: hit@1/3/k and MRR (retrieval), citation correctness and precision, correct and false
+refusals, prompt-injection resistance, latency p50/p95. Reports are saved to `eval/results/`.
+
+Measured results and error analysis: [docs/experiments.md](docs/experiments.md).
+
+
 ## Testing
 
 Run automated tests using Pytest:
@@ -335,6 +352,8 @@ Ask Video is currently an MVP. Some capabilities are intentionally outside its c
 - Embeddings are stored locally rather than in a dedicated vector database.
 - Advanced production monitoring and distributed tracing are not currently implemented.
 - Cache persistence depends on the hosting environment and its storage configuration.
+
+
 
 ## Privacy Considerations
 
