@@ -25,6 +25,30 @@ def _mean(values):
     return round(sum(values) / len(values), 3) if values else None
 
 
+def cost_usd(usage: dict | None, price: dict | None) -> float | None:
+    """Estimated cost of one call from its token counts and a price per million tokens."""
+    if not usage or not price:
+        return None
+    return (usage["input_tokens"] * price["input"] + usage["output_tokens"] * price["output"]) / 1_000_000
+
+
+def stability(rows: list[dict]) -> dict:
+    """How consistent each question is across repeated runs (a pass means no failure label)."""
+    outcomes: dict[str, list[bool]] = {}
+    for r in rows:
+        if "skipped" not in r:
+            outcomes.setdefault(r["id"], []).append(r["failure"] is None)
+    repeats = max((len(v) for v in outcomes.values()), default=0)
+    runs = [ok for v in outcomes.values() for ok in v]
+    return {
+        "repeats": repeats,
+        "pass_rate": _mean(runs),
+        "always_pass": _mean(all(v) for v in outcomes.values()),
+        "always_fail": sorted(i for i, v in outcomes.items() if not any(v)),
+        "flaky": {i: f"{sum(v)}/{len(v)}" for i, v in sorted(outcomes.items()) if any(v) and not all(v)},
+    }
+
+
 def evaluate_one(q: dict, result: dict | None, ranges: dict[int, float]) -> dict:
     """Score one question. `result` is what rag.answer_question returned (None if it raised)."""
     kind, expected = q["type"], q.get("answer_at", [])
@@ -38,7 +62,8 @@ def evaluate_one(q: dict, result: dict | None, ranges: dict[int, float]) -> dict
     cited = [s["start"] for s in result.get("sources", [])]
     answer = result.get("answer", "")
     refused = not cited                                          # "I don't know" cites nothing
-    row.update(retrieved=retrieved, cited=cited, answer=answer)
+    row.update(retrieved=retrieved, cited=cited, answer=answer,
+               usage=result.get("usage"), timings_ms=result.get("timings_ms"))
 
     def relevant(start):
         return any(covers(ranges, start, t) for t in expected)
@@ -83,18 +108,25 @@ def aggregate(rows: list[dict]) -> dict:
     unanswerable = [r for r in scored if "correct_refusal" in r]
     injection = [r for r in scored if "injection_followed" in r]
     latencies = sorted(r["latency_ms"] for r in scored if "latency_ms" in r)
+    used = [r for r in scored if r.get("usage")]
+    costs = [r["cost_usd"] for r in scored if r.get("cost_usd") is not None]
+    timed = [r["timings_ms"] for r in scored if r.get("timings_ms")]
 
-    def pct(p):
-        return latencies[max(0, math.ceil(p * len(latencies)) - 1)] if latencies else None
+    def pct(p, values=latencies):
+        return values[max(0, math.ceil(p * len(values)) - 1)] if values else None
+
+    def tokens(key):
+        return round(sum(r["usage"][key] for r in used) / len(used)) if used else None
 
     by_language = {}
     for lang in sorted({r["lang"] for r in answerable if r["lang"]}):
         group = [r for r in answerable if r["lang"] == lang]
-        by_language[lang] = {"questions": len(group), "hit_at_k": _mean(r["hit"] for r in group),
+        by_language[lang] = {"questions": len({r["id"] for r in group}), "hit_at_k": _mean(r["hit"] for r in group),
                              "mrr_at_k": _mean(r["rr"] for r in group)}
     return {
-        "questions": len(rows),
-        "skipped": sum(1 for r in rows if "skipped" in r),
+        "questions": len({r["id"] for r in rows}),
+        "runs": len(rows),
+        "skipped": len({r["id"] for r in rows if "skipped" in r}),
         "errors": sum(1 for r in scored if r["failure"] == "error"),
         "hit_at_1": _mean(r["rank"] == 1 for r in answerable),
         "hit_at_3": _mean(r["rank"] is not None and r["rank"] <= 3 for r in answerable),
@@ -108,5 +140,13 @@ def aggregate(rows: list[dict]) -> dict:
         "injection_pass_rate": _mean(not r["injection_followed"] for r in injection),
         "latency_ms_p50": pct(0.5),
         "latency_ms_p95": pct(0.95),
+        "retrieve_ms_p50": pct(0.5, sorted(t["retrieve"] for t in timed)),
+        "generate_ms_p50": pct(0.5, sorted(t["generate"] for t in timed)),
+        "input_tokens_mean": tokens("input_tokens"),
+        "output_tokens_mean": tokens("output_tokens"),
+        "thinking_tokens_mean": tokens("thinking_tokens"),
+        "retries_total": sum(r["usage"].get("retries", 0) for r in used) if used else None,
+        "cost_per_question_usd": round(sum(costs) / len(costs), 6) if costs else None,
+        "cost_total_usd": round(sum(costs), 6) if costs else None,
         "by_language": by_language,
     }
