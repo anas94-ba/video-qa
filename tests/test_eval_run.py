@@ -77,3 +77,26 @@ def test_gemini_mode_reports_tokens_and_cost(tmp_path, monkeypatch):
     assert abs(s["cost_per_question_usd"] - (1000 * 0.30 + 60 * 2.50) / 1_000_000) < 1e-6
     assert s["retries_total"] == 0 and s["generate_ms_p50"] is not None
     assert config.CHAT_MODEL == model_before                         # run() restores the setting
+
+
+def test_run_stops_after_repeated_errors(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from app import config, demo, rag
+    from app.errors import AppError
+
+    class FailingModels:
+        def generate_content(self, model, contents):
+            raise AppError("RATE_LIMITED", "Gemini free-tier limit reached.", 429)
+
+    monkeypatch.setattr(config, "DEMO_MODE", False)
+    monkeypatch.setattr(config, "api_key", lambda: "test-key")
+    monkeypatch.setattr(config, "EMBED_MODEL", "fake-embed")
+    monkeypatch.setattr(rag, "embed", lambda texts, task: demo.embed(texts))
+    monkeypatch.setattr(rag, "client", lambda: SimpleNamespace(models=FailingModels()))
+
+    ids = {"en-01", "en-02", "en-03", "en-04", "en-05", "en-06"}
+    report = run_eval.run(only=ids, delay=0, max_consecutive_errors=3, cache_dir=tmp_path / "cache",
+                          log=lambda *a: None)
+    assert len(report["results"]) == 3 and "3 errors in a row" in report["aborted"]
+    assert report["summary"]["errors"] == 3 and report["summary"]["hit_at_k"] is None

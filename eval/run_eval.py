@@ -40,7 +40,8 @@ def load_price(model: str, path: Path = PRICES_PATH) -> dict | None:
 
 def run(qa_path: Path = QA_PATH, only: set[str] | None = None, top_k: int | None = None,
         delay: float | None = None, cache_dir: Path = CACHE_DIR, chat_model: str | None = None,
-        repeat: int = 1, prices_path: Path = PRICES_PATH, log=print) -> dict:
+        repeat: int = 1, prices_path: Path = PRICES_PATH, max_consecutive_errors: int = 5,
+        log=print) -> dict:
     # imported here so --demo can set DEMO_MODE before app.config reads the environment
     from app import config, demo, rag
     from app.errors import AppError
@@ -70,7 +71,7 @@ def run(qa_path: Path = QA_PATH, only: set[str] | None = None, top_k: int | None
         if mode == "gemini" and not price:
             log(f"no price for {config.CHAT_MODEL} in {Path(prices_path).name}: cost will not be reported")
 
-        rows, first = [], True
+        rows, first, in_a_row, aborted = [], True, 0, None
         for rep in range(max(1, repeat)):
             for q in questions:
                 if q["type"] == "injection" and mode == "demo":
@@ -93,6 +94,12 @@ def run(qa_path: Path = QA_PATH, only: set[str] | None = None, top_k: int | None
                     row["error"] = error
                 rows.append(row)
                 log(f"{q['id']:6} {row['failure'] or 'ok'}" + (f"  (run {rep + 1})" if repeat > 1 else ""))
+                in_a_row = in_a_row + 1 if row["failure"] == "error" else 0
+                if max_consecutive_errors and in_a_row >= max_consecutive_errors:
+                    aborted = f"stopped after {in_a_row} errors in a row, last: {error}"
+                    break
+            if aborted:
+                break
 
         return {
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -101,6 +108,7 @@ def run(qa_path: Path = QA_PATH, only: set[str] | None = None, top_k: int | None
                          "embed_model": config.EMBED_MODEL, "chunk_seconds": config.CHUNK_SECONDS,
                          "top_k": config.TOP_K, "repeat": max(1, repeat)},
             "pricing": price,
+            "aborted": aborted,
             "summary": aggregate(rows),
             "stability": stability(rows) if repeat > 1 else None,
             "results": rows,
@@ -111,6 +119,9 @@ def run(qa_path: Path = QA_PATH, only: set[str] | None = None, top_k: int | None
 
 def print_report(report: dict) -> None:
     s, cfg = report["summary"], report["settings"]
+    if report.get("aborted"):
+        print(f"\nABORTED: {report['aborted']}\nThe numbers below cover only the calls that completed. "
+              "Try a larger --delay, wait for the quota to reset, or pick another model.")
     print(f"\nmode={report['mode']}  chunk={cfg['chunk_seconds']}s  top_k={cfg['top_k']}  "
           f"embed={cfg['embed_model']}  chat={cfg['chat_model']}")
     for key in ("hit_at_1", "hit_at_3", "hit_at_k", "mrr_at_k", "recall_at_k_multi", "citation_correct", "citation_precision",
@@ -129,12 +140,18 @@ def print_report(report: dict) -> None:
     for lang, g in s["by_language"].items():
         print(f"  [{lang}] hit@k={g['hit_at_k']} mrr@k={g['mrr_at_k']} ({g['questions']} questions)")
     print(f"  questions={s['questions']} skipped={s['skipped']} errors={s['errors']}")
-    failures = [r for r in report["results"] if r.get("failure")]
+    failures = [r for r in report["results"] if r.get("failure") and r["failure"] != "error"]
+    errors = [r for r in report["results"] if r.get("failure") == "error"]
     if failures:
         print("\nFailures:")
-        for r in failures:
+        for r in failures[:20]:
             print(f"  {r['id']:6} {r['failure']:18} expected={r['expected']} retrieved={r.get('retrieved')} "
                   f"cited={r.get('cited')}  {r['question']}")
+        if len(failures) > 20:
+            print(f"  ... and {len(failures) - 20} more (see the saved report)")
+    if errors:
+        print(f"\nErrors: {len(errors)} calls failed and are left out of the quality, latency and cost figures. "
+              f"First: {errors[0].get('error')}")
 
 
 def main(argv=None) -> int:
@@ -144,13 +161,15 @@ def main(argv=None) -> int:
     ap.add_argument("--delay", type=float, help="seconds between questions (default 6 with Gemini, 0 in demo)")
     ap.add_argument("--chat-model", help="chat model for this run only, e.g. gemini-3.6-flash")
     ap.add_argument("--repeat", type=int, default=1, help="run every question N times to measure variation")
+    ap.add_argument("--max-errors", type=int, default=5,
+                    help="stop after this many failed calls in a row (0 = never stop), e.g. when the quota is used up")
     ap.add_argument("--only", help="comma-separated question ids, e.g. en-01,ar-02")
     ap.add_argument("--out", help="where to save the JSON report")
     args = ap.parse_args(argv)
     if args.demo:
         os.environ["DEMO_MODE"] = "1"
     report = run(only=set(args.only.split(",")) if args.only else None, top_k=args.top_k, delay=args.delay,
-                 chat_model=args.chat_model, repeat=args.repeat)
+                 chat_model=args.chat_model, repeat=args.repeat, max_consecutive_errors=args.max_errors)
     print_report(report)
     out = Path(args.out) if args.out else RESULTS_DIR / f"{datetime.now():%Y%m%d-%H%M%S}-{report['mode']}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -36,7 +36,7 @@ def stability(rows: list[dict]) -> dict:
     """How consistent each question is across repeated runs (a pass means no failure label)."""
     outcomes: dict[str, list[bool]] = {}
     for r in rows:
-        if "skipped" not in r:
+        if "skipped" not in r and r["failure"] != "error":   # an API error says nothing about quality
             outcomes.setdefault(r["id"], []).append(r["failure"] is None)
     repeats = max((len(v) for v in outcomes.values()), default=0)
     runs = [ok for v in outcomes.values() for ok in v]
@@ -103,14 +103,15 @@ def evaluate_one(q: dict, result: dict | None, ranges: dict[int, float]) -> dict
 def aggregate(rows: list[dict]) -> dict:
     """Summary numbers over all scored rows (rows that errored or were skipped are counted apart)."""
     scored = [r for r in rows if "skipped" not in r]
+    answered = [r for r in scored if r["failure"] != "error"]     # calls that returned an answer
     answerable = [r for r in scored if "hit" in r]
     multi = [r for r in answerable if r["type"] == "multi"]
     unanswerable = [r for r in scored if "correct_refusal" in r]
     injection = [r for r in scored if "injection_followed" in r]
-    latencies = sorted(r["latency_ms"] for r in scored if "latency_ms" in r)
-    used = [r for r in scored if r.get("usage")]
-    costs = [r["cost_usd"] for r in scored if r.get("cost_usd") is not None]
-    timed = [r["timings_ms"] for r in scored if r.get("timings_ms")]
+    latencies = sorted(r["latency_ms"] for r in answered if "latency_ms" in r)
+    used = [r for r in answered if r.get("usage")]
+    costs = [r["cost_usd"] for r in answered if r.get("cost_usd") is not None]
+    timed = [r["timings_ms"] for r in answered if r.get("timings_ms")]
 
     def pct(p, values=latencies):
         return values[max(0, math.ceil(p * len(values)) - 1)] if values else None
@@ -127,7 +128,7 @@ def aggregate(rows: list[dict]) -> dict:
         "questions": len({r["id"] for r in rows}),
         "runs": len(rows),
         "skipped": len({r["id"] for r in rows if "skipped" in r}),
-        "errors": sum(1 for r in scored if r["failure"] == "error"),
+        "errors": len(scored) - len(answered),
         "hit_at_1": _mean(r["rank"] == 1 for r in answerable),
         "hit_at_3": _mean(r["rank"] is not None and r["rank"] <= 3 for r in answerable),
         "hit_at_k": _mean(r["hit"] for r in answerable),

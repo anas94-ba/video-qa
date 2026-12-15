@@ -124,3 +124,16 @@ def test_stability_separates_flaky_from_stable_questions():
     st = stability(rows)
     assert st["repeats"] == 3 and st["flaky"] == {"b": "2/3"} and st["always_fail"] == ["c"]
     assert st["always_pass"] == 0.333 and st["pass_rate"] == 0.556   # 1 of 3 questions always pass; 5 of 9 runs pass
+
+
+def test_failed_calls_do_not_pollute_latency_or_stability():
+    from eval.metrics import stability
+
+    ok = evaluate_one(q(id="a"), result([60], [60]), RANGES)
+    ok.update(latency_ms=2000)
+    failed = evaluate_one(q(id="b"), None, RANGES)
+    failed.update(latency_ms=127000, repeat=0)
+    s = aggregate([ok, failed])
+    assert s["errors"] == 1 and s["latency_ms_p95"] == 2000
+    st = stability([ok, failed])
+    assert st["always_fail"] == [] and st["always_pass"] == 1.0
