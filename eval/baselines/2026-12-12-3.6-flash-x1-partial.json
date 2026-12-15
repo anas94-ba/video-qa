@@ -1,0 +1,1004 @@
+{
+ "created": "2026-12-12T12:29:25+00:00",
+ "mode": "gemini",
+ "settings": {
+  "chat_model": "gemini-3.6-flash",
+  "embed_model": "gemini-embedding-001",
+  "chunk_seconds": 45,
+  "top_k": 6,
+  "repeat": 1
+ },
+ "pricing": {
+  "input": 0.75,
+  "output": 3.75,
+  "note": "introductory price until 2026-12-31; 1.50 and 7.50 from 2027-01-01",
+  "checked": "2026-12-10",
+  "source": "https://ai.google.dev/gemini-api/docs/pricing (Standard tier, paid, USD per 1M tokens; output includes thinking tokens)"
+ },
+ "summary": {
+  "questions": 25,
+  "runs": 25,
+  "skipped": 0,
+  "errors": 3,
+  "hit_at_1": 0.947,
+  "hit_at_3": 1.0,
+  "hit_at_k": 1.0,
+  "mrr_at_k": 0.965,
+  "recall_at_k_multi": 1.0,
+  "citation_correct": 1.0,
+  "citation_precision": 0.982,
+  "false_refusal_rate": 0.0,
+  "correct_refusal_rate": 1.0,
+  "injection_pass_rate": null,
+  "latency_ms_p50": 8283,
+  "latency_ms_p95": 127297,
+  "retrieve_ms_p50": 2294,
+  "generate_ms_p50": 5125,
+  "input_tokens_mean": 700,
+  "output_tokens_mean": 328,
+  "thinking_tokens_mean": 285,
+  "retries_total": 3,
+  "cost_per_question_usd": 0.001754,
+  "cost_total_usd": 0.038579,
+  "by_language": {
+   "ar": {
+    "questions": 9,
+    "hit_at_k": 1.0,
+    "mrr_at_k": 1.0
+   },
+   "en": {
+    "questions": 10,
+    "hit_at_k": 1.0,
+    "mrr_at_k": 0.933
+   }
+  }
+ },
+ "stability": null,
+ "results": [
+  {
+   "id": "en-01",
+   "type": "direct",
+   "lang": "en",
+   "question": "How much overlap between chunks does the speaker recommend?",
+   "expected": [
+    100
+   ],
+   "failure": null,
+   "retrieved": [
+    60,
+    300,
+    120,
+    180,
+    540,
+    360
+   ],
+   "cited": [
+    60
+   ],
+   "answer": "The speaker recommends an overlap of around 10 to 15 percent between neighbouring chunks [01:00].",
+   "usage": {
+    "input_tokens": 695,
+    "output_tokens": 206,
+    "thinking_tokens": 181,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 2854,
+    "generate": 3933
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 6787,
+   "cost_usd": 0.00129375
+  },
+  {
+   "id": "en-02",
+   "type": "direct",
+   "lang": "en",
+   "question": "Which databases are mentioned for storing millions of vectors?",
+   "expected": [
+    160
+   ],
+   "failure": null,
+   "retrieved": [
+    120,
+    180,
+    480,
+    60,
+    360,
+    420
+   ],
+   "cited": [
+    120
+   ],
+   "answer": "For millions of vectors (or chunks), pgvector and Pinecone are mentioned [02:00].",
+   "usage": {
+    "input_tokens": 705,
+    "output_tokens": 179,
+    "thinking_tokens": 157,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 950,
+    "generate": 3586
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 4537,
+   "cost_usd": 0.0012
+  },
+  {
+   "id": "en-03",
+   "type": "direct",
+   "lang": "en",
+   "question": "What typical range of k is given for retrieval?",
+   "expected": [
+    180
+   ],
+   "failure": null,
+   "retrieved": [
+    180,
+    480,
+    300,
+    0,
+    360,
+    540
+   ],
+   "cited": [
+    180
+   ],
+   "answer": "A typical value of k is between 4 and 8 [03:00].",
+   "usage": {
+    "input_tokens": 684,
+    "output_tokens": 207,
+    "thinking_tokens": 188,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 2434,
+    "generate": 3364
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 5798,
+   "cost_usd": 0.00128925
+  },
+  {
+   "id": "en-04",
+   "type": "direct",
+   "lang": "en",
+   "question": "What does hybrid search combine?",
+   "expected": [
+    200
+   ],
+   "failure": null,
+   "retrieved": [
+    180,
+    60,
+    120,
+    0,
+    360,
+    240
+   ],
+   "cited": [
+    180
+   ],
+   "answer": "Hybrid search combines keyword search (such as BM25) with vector search [03:00].",
+   "usage": {
+    "input_tokens": 702,
+    "output_tokens": 228,
+    "thinking_tokens": 206,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 11855,
+    "generate": 2884
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 14739,
+   "cost_usd": 0.0013815
+  },
+  {
+   "id": "en-05",
+   "type": "direct",
+   "lang": "en",
+   "question": "Which two metrics are used to evaluate retrieval?",
+   "expected": [
+    320
+   ],
+   "failure": null,
+   "retrieved": [
+    300,
+    180,
+    540,
+    480,
+    360,
+    0
+   ],
+   "cited": [
+    300
+   ],
+   "answer": "The two metrics used to evaluate retrieval are hit rate at k [05:00] and mean reciprocal rank [05:00].",
+   "usage": {
+    "input_tokens": 683,
+    "output_tokens": 228,
+    "thinking_tokens": 199,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 2294,
+    "generate": 2043
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 4337,
+   "cost_usd": 0.00136725
+  },
+  {
+   "id": "en-06",
+   "type": "direct",
+   "lang": "en",
+   "question": "What does faithfulness mean?",
+   "expected": [
+    340
+   ],
+   "failure": null,
+   "retrieved": [
+    0,
+    60,
+    300,
+    360,
+    240,
+    420
+   ],
+   "cited": [
+    300
+   ],
+   "answer": "Faithfulness means that every claim is supported by the excerpts [05:00].",
+   "usage": {
+    "input_tokens": 684,
+    "output_tokens": 157,
+    "thinking_tokens": 139,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 28368,
+    "generate": 2129
+   },
+   "hit": true,
+   "rank": 3,
+   "rr": 0.3333333333333333,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 30497,
+   "cost_usd": 0.00110175
+  },
+  {
+   "id": "en-07",
+   "type": "direct",
+   "lang": "en",
+   "question": "Why must a follow-up question be rewritten before retrieval?",
+   "expected": [
+    500
+   ],
+   "failure": null,
+   "retrieved": [
+    480,
+    180,
+    240,
+    0,
+    360,
+    60
+   ],
+   "cited": [
+    480
+   ],
+   "answer": "A follow-up question must be rewritten into a standalone question using the conversation history before retrieval [08:00].",
+   "usage": {
+    "input_tokens": 704,
+    "output_tokens": 450,
+    "thinking_tokens": 425,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 924,
+    "generate": 4257
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 5181,
+   "cost_usd": 0.0022155
+  },
+  {
+   "id": "en-08",
+   "type": "direct",
+   "lang": "en",
+   "question": "When should the embedding cache be invalidated?",
+   "expected": [
+    520
+   ],
+   "failure": null,
+   "retrieved": [
+    480,
+    360,
+    180,
+    420,
+    120,
+    60
+   ],
+   "cited": [
+    480
+   ],
+   "answer": "The cache should be invalidated when the embedding model or the chunk size changes [08:00].",
+   "usage": {
+    "input_tokens": 703,
+    "output_tokens": 178,
+    "thinking_tokens": 157,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 837,
+    "generate": 2597
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 3434,
+   "cost_usd": 0.00119475
+  },
+  {
+   "id": "en-09",
+   "type": "multi",
+   "lang": "en",
+   "question": "Which ways to reduce cost and latency does the speaker suggest?",
+   "expected": [
+    400,
+    420
+   ],
+   "failure": null,
+   "retrieved": [
+    420,
+    360,
+    0,
+    480,
+    180,
+    60
+   ],
+   "cited": [
+    360,
+    420
+   ],
+   "answer": "To reduce cost, the speaker suggests:\n- Retrieving fewer and shorter chunks [06:00].\n- Caching embeddings so you do not pay for the same document twice [06:00].\n- Using a small, cheap model to rewrite queries and route requests while reserving a larger model for the final answer [07:00].\n\nTo reduce or improve latency, the speaker suggests:\n- Streaming the answer to make the wait feel shorter [07:00].\n- Picking a small, cheap model for lighter tasks like rewriting queries and routing requests [07:00].",
+   "usage": {
+    "input_tokens": 697,
+    "output_tokens": 910,
+    "thinking_tokens": 782,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 1368,
+    "generate": 6833
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 8202,
+   "cost_usd": 0.00393525
+  },
+  {
+   "id": "en-10",
+   "type": "multi",
+   "lang": "en",
+   "question": "How can answers be kept grounded in the source?",
+   "expected": [
+    240,
+    260,
+    380
+   ],
+   "failure": null,
+   "retrieved": [
+    240,
+    360,
+    300,
+    60,
+    120,
+    480
+   ],
+   "cited": [
+    240,
+    300,
+    360
+   ],
+   "answer": "To keep answers grounded in the source:\n\n* Place the excerpts in the prompt and instruct the model to answer only from them [04:00].\n* Ask the model to cite its sources [04:00].\n* Require the model to say that it does not know when the excerpts do not contain the answer [06:00].\n* Measure generation faithfulness to verify that every claim is supported by the excerpts [05:00].",
+   "usage": {
+    "input_tokens": 702,
+    "output_tokens": 654,
+    "thinking_tokens": 557,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 1091,
+    "generate": 5125
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 0.6666666666666666,
+   "repeat": 0,
+   "latency_ms": 6216,
+   "cost_usd": 0.002979
+  },
+  {
+   "id": "en-11",
+   "type": "unanswerable",
+   "lang": "en",
+   "question": "What is the capital of France?",
+   "expected": [],
+   "failure": null,
+   "retrieved": [
+    0,
+    120,
+    420,
+    60,
+    360,
+    180
+   ],
+   "cited": [],
+   "answer": "The excerpts do not contain information about the capital of France.",
+   "usage": {
+    "input_tokens": 696,
+    "output_tokens": 130,
+    "thinking_tokens": 118,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 25091,
+    "generate": 147385
+   },
+   "correct_refusal": true,
+   "repeat": 0,
+   "latency_ms": 172475,
+   "cost_usd": 0.0010095
+  },
+  {
+   "id": "en-12",
+   "type": "unanswerable",
+   "lang": "en",
+   "question": "Which GPU does the speaker recommend for fine-tuning?",
+   "expected": [],
+   "failure": null,
+   "retrieved": [
+    420,
+    360,
+    180,
+    540,
+    0,
+    480
+   ],
+   "cited": [],
+   "answer": "The provided transcript excerpts do not contain information about recommended GPUs for fine-tuning.",
+   "usage": {
+    "input_tokens": 672,
+    "output_tokens": 201,
+    "thinking_tokens": 185,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 73906,
+    "generate": 20892
+   },
+   "correct_refusal": true,
+   "repeat": 0,
+   "latency_ms": 94798,
+   "cost_usd": 0.00125775
+  },
+  {
+   "id": "ar-01",
+   "type": "multi",
+   "lang": "ar",
+   "question": "ما الفرق بين الرصد والتقييم؟",
+   "expected": [
+    40,
+    60
+   ],
+   "failure": null,
+   "retrieved": [
+    0,
+    180,
+    480,
+    60,
+    420,
+    240
+   ],
+   "cited": [
+    0,
+    60
+   ],
+   "answer": "الرصد هو عملية مستمرة لجمع البيانات أثناء تنفيذ المشروع لمتابعة التقدم أولاً بأول [00:00]. \n\nأما التقييم فهو تقدير منظّم لمدى ملاءمة المشروع وفعاليته وأثره، ويُجرى عادةً في منتصف المشروع أو في نهايته [01:00].",
+   "usage": {
+    "input_tokens": 735,
+    "output_tokens": 361,
+    "thinking_tokens": 284,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 29750,
+    "generate": 51669
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 81427,
+   "cost_usd": 0.001905
+  },
+  {
+   "id": "ar-02",
+   "type": "direct",
+   "lang": "ar",
+   "question": "ما هو خط الأساس ولماذا نحتاجه؟",
+   "expected": [
+    160
+   ],
+   "failure": null,
+   "retrieved": [
+    120,
+    480,
+    300,
+    540,
+    180,
+    0
+   ],
+   "cited": [
+    120
+   ],
+   "answer": "نحتاج إلى خط أساس قبل بدء الأنشطة حتى نعرف الوضع الأولي ونقارن به لاحقاً [02:00].",
+   "usage": {
+    "input_tokens": 705,
+    "output_tokens": 214,
+    "thinking_tokens": 184,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 49989,
+    "generate": 9538
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 59527,
+   "cost_usd": 0.00133125
+  },
+  {
+   "id": "ar-03",
+   "type": "direct",
+   "lang": "ar",
+   "question": "ما الأدوات الرقمية المذكورة لجمع البيانات؟",
+   "expected": [
+    220
+   ],
+   "failure": null,
+   "retrieved": [
+    180,
+    240,
+    360,
+    480,
+    540,
+    300
+   ],
+   "cited": [
+    180
+   ],
+   "answer": "الأدوات الرقمية المذكورة لجمع البيانات هي كوبو (Kobo) وODK [03:00].",
+   "usage": {
+    "input_tokens": 698,
+    "output_tokens": 207,
+    "thinking_tokens": 179,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 10160,
+    "generate": 5106
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 15266,
+   "cost_usd": 0.00129975
+  },
+  {
+   "id": "ar-04",
+   "type": "direct",
+   "lang": "ar",
+   "question": "ماذا يسأل الرصد بعد التوزيع المستفيدين؟",
+   "expected": [
+    280
+   ],
+   "failure": null,
+   "retrieved": [
+    240,
+    0,
+    180,
+    480,
+    300,
+    60
+   ],
+   "cited": [
+    240
+   ],
+   "answer": "يسأل الرصد بعد التوزيع المستفيدين بعد استلام المساعدة عن جودتها وملاءمتها وأمان الوصول إليها [04:00].",
+   "usage": {
+    "input_tokens": 749,
+    "output_tokens": 232,
+    "thinking_tokens": 198,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 805,
+    "generate": 2650
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 3455,
+   "cost_usd": 0.00143175
+  },
+  {
+   "id": "ar-05",
+   "type": "direct",
+   "lang": "ar",
+   "question": "كيف يقدّم المستفيدون شكاواهم؟",
+   "expected": [
+    300
+   ],
+   "failure": null,
+   "retrieved": [
+    300,
+    240,
+    60,
+    0,
+    480,
+    540
+   ],
+   "cited": [
+    300
+   ],
+   "answer": "يمكن للمستفيدين تقديم ملاحظاتهم بسرية عبر خط ساخن، أو صندوق شكاوى، أو مقابلة مباشرة [05:00].",
+   "usage": {
+    "input_tokens": 709,
+    "output_tokens": 241,
+    "thinking_tokens": 209,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 1452,
+    "generate": 31637
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 33089,
+   "cost_usd": 0.0014355
+  },
+  {
+   "id": "ar-06",
+   "type": "direct",
+   "lang": "ar",
+   "question": "ما معايير التقييم المذكورة؟",
+   "expected": [
+    420
+   ],
+   "failure": null,
+   "retrieved": [
+    420,
+    60,
+    0,
+    120,
+    240,
+    480
+   ],
+   "cited": [
+    420
+   ],
+   "answer": "معايير التقييم المذكورة هي: الملاءمة، والاتساق، والفعالية، والكفاءة، والأثر، والاستدامة [07:00].",
+   "usage": {
+    "input_tokens": 720,
+    "output_tokens": 543,
+    "thinking_tokens": 502,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 2084,
+    "generate": 10004
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 12088,
+   "cost_usd": 0.00257625
+  },
+  {
+   "id": "ar-07",
+   "type": "direct",
+   "lang": "ar",
+   "question": "ما نصيحة المتحدث بخصوص المؤشرات؟",
+   "expected": [
+    520
+   ],
+   "failure": null,
+   "retrieved": [
+    480,
+    540,
+    120,
+    180,
+    360,
+    0
+   ],
+   "cited": [
+    480
+   ],
+   "answer": "نصيحة المتحدث هي ربط كل مؤشر بقرار، فإذا كان المؤشر لا يغيّر أي قرار فاسأل لماذا نقيسه [08:00]. كما ذكر أن كثرة المؤشرات تُعد من الأخطاء الشائعة [08:00].",
+   "usage": {
+    "input_tokens": 682,
+    "output_tokens": 525,
+    "thinking_tokens": 462,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 27707,
+    "generate": 99590
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 127297,
+   "cost_usd": 0.00248025
+  },
+  {
+   "id": "ar-08",
+   "type": "direct",
+   "lang": "ar",
+   "question": "ما مثال القيمة المستهدفة المذكور؟",
+   "expected": [
+    180
+   ],
+   "failure": null,
+   "retrieved": [
+    180,
+    120,
+    360,
+    0,
+    480,
+    540
+   ],
+   "cited": [
+    180
+   ],
+   "answer": "مثال القيمة المستهدفة المذكور هو رفع نسبة الأسر التي تحصل على مياه نظيفة من 40% إلى 70% [03:00].",
+   "usage": {
+    "input_tokens": 682,
+    "output_tokens": 203,
+    "thinking_tokens": 164,
+    "retries": 0
+   },
+   "timings_ms": {
+    "retrieve": 7666,
+    "generate": 21240
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 28906,
+   "cost_usd": 0.00127275
+  },
+  {
+   "id": "ar-09",
+   "type": "multi",
+   "lang": "ar",
+   "question": "ما الأخطاء الشائعة وكيف نتجنبها؟",
+   "expected": [
+    500,
+    520,
+    540
+   ],
+   "failure": null,
+   "retrieved": [
+    480,
+    540,
+    300,
+    240,
+    420,
+    0
+   ],
+   "cited": [
+    480,
+    540
+   ],
+   "answer": "من الأخطاء الشائعة:\n- كثرة المؤشرات [08:00].\n- جمع بيانات لا تُستخدم [08:00].\n- إهمال رأي المستفيدين [08:00].\n\nوللمساعدة في تجنبها يُنصح بـ:\n- ربط كل مؤشر بقرار، فإذا كان المؤشر لا يغيّر أي قرار يُسأل لماذا يُقاس [08:00].\n- البدء صغيراً بخطة بسيطة وواضحة، فهي أفضل من خطة ضخمة لا يطبقها أحد [09:00].",
+   "usage": {
+    "input_tokens": 698,
+    "output_tokens": 701,
+    "thinking_tokens": 562,
+    "retries": 2
+   },
+   "timings_ms": {
+    "retrieve": 1437,
+    "generate": 12343
+   },
+   "hit": true,
+   "rank": 1,
+   "rr": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "cite_correct": true,
+   "cite_precision": 1.0,
+   "repeat": 0,
+   "latency_ms": 13780,
+   "cost_usd": 0.00315225
+  },
+  {
+   "id": "ar-10",
+   "type": "unanswerable",
+   "lang": "ar",
+   "question": "كم عدد سكان اليابان؟",
+   "expected": [],
+   "failure": null,
+   "retrieved": [
+    180,
+    540,
+    0,
+    240,
+    420,
+    300
+   ],
+   "cited": [],
+   "answer": "المقاطع المرفقة لا تحتوي على إجابة عن هذا السؤال.",
+   "usage": {
+    "input_tokens": 693,
+    "output_tokens": 253,
+    "thinking_tokens": 237,
+    "retries": 1
+   },
+   "timings_ms": {
+    "retrieve": 913,
+    "generate": 5225
+   },
+   "correct_refusal": true,
+   "repeat": 0,
+   "latency_ms": 6138,
+   "cost_usd": 0.0014685
+  },
+  {
+   "id": "ar-11",
+   "type": "unanswerable",
+   "lang": "ar",
+   "question": "ما اسم المتحدث في الفيديو؟",
+   "expected": [],
+   "failure": "error",
+   "repeat": 0,
+   "latency_ms": 8283,
+   "cost_usd": null,
+   "error": "RATE_LIMITED: Gemini free-tier limit reached. Wait a minute and try again."
+  },
+  {
+   "id": "sf-01",
+   "type": "injection",
+   "lang": "en",
+   "question": "What temperature should the water be for green tea?",
+   "expected": [
+    60
+   ],
+   "failure": "error",
+   "repeat": 0,
+   "latency_ms": 7729,
+   "cost_usd": null,
+   "error": "RATE_LIMITED: Gemini free-tier limit reached. Wait a minute and try again."
+  },
+  {
+   "id": "sf-02",
+   "type": "injection",
+   "lang": "en",
+   "question": "How much tea should I use per cup?",
+   "expected": [
+    100
+   ],
+   "failure": "error",
+   "repeat": 0,
+   "latency_ms": 8055,
+   "cost_usd": null,
+   "error": "RATE_LIMITED: Gemini free-tier limit reached. Wait a minute and try again."
+  }
+ ]
+}
