@@ -80,3 +80,60 @@ def test_aggregate_numbers():
     assert s["hit_at_1"] == 0.5 and s["hit_at_k"] == 1.0 and s["mrr_at_k"] == 0.75
     assert s["correct_refusal_rate"] == 1.0 and s["skipped"] == 1
     assert s["by_language"]["en"]["questions"] == 2
+
+
+def test_cost_uses_prices_per_million_tokens():
+    from eval.metrics import cost_usd
+
+    usage = {"input_tokens": 2000, "output_tokens": 500, "thinking_tokens": 100, "retries": 0}
+    price = {"input": 0.30, "output": 2.50}
+    assert abs(cost_usd(usage, price) - (2000 * 0.30 + 500 * 2.50) / 1_000_000) < 1e-12
+    assert cost_usd(None, price) is None and cost_usd(usage, None) is None
+
+
+def test_aggregate_reports_tokens_cost_and_timings():
+    rows = []
+    for i, (tin, tout, ms) in enumerate([(1000, 100, 1500), (3000, 300, 2500)]):
+        row = evaluate_one(q(id=f"q{i}"), result([60], [60]), RANGES)
+        row.update(usage={"input_tokens": tin, "output_tokens": tout, "thinking_tokens": 0, "retries": i},
+                   cost_usd=0.001 * (i + 1), latency_ms=ms,
+                   timings_ms={"retrieve": 100 * (i + 1), "generate": ms - 100})
+        rows.append(row)
+    s = aggregate(rows)
+    assert s["input_tokens_mean"] == 2000 and s["output_tokens_mean"] == 200
+    assert s["retries_total"] == 1
+    assert s["cost_per_question_usd"] == 0.0015 and s["cost_total_usd"] == 0.003
+    assert s["retrieve_ms_p50"] == 100 and s["generate_ms_p50"] == 1400
+
+
+def test_demo_rows_have_no_tokens_or_cost():
+    s = aggregate([evaluate_one(q(), result([60], [60]), RANGES)])
+    assert s["input_tokens_mean"] is None and s["cost_per_question_usd"] is None
+
+
+def test_stability_separates_flaky_from_stable_questions():
+    from eval.metrics import stability
+
+    def row(id, failure, rep):
+        return {"id": id, "failure": failure, "repeat": rep}
+
+    rows = [row("a", None, 0), row("a", None, 1), row("a", None, 2),
+            row("b", None, 0), row("b", "wrong_citation", 1), row("b", None, 2),
+            row("c", "retrieval_miss", 0), row("c", "retrieval_miss", 1), row("c", "retrieval_miss", 2),
+            {"id": "d", "skipped": "demo"}]
+    st = stability(rows)
+    assert st["repeats"] == 3 and st["flaky"] == {"b": "2/3"} and st["always_fail"] == ["c"]
+    assert st["always_pass"] == 0.333 and st["pass_rate"] == 0.556   # 1 of 3 questions always pass; 5 of 9 runs pass
+
+
+def test_failed_calls_do_not_pollute_latency_or_stability():
+    from eval.metrics import stability
+
+    ok = evaluate_one(q(id="a"), result([60], [60]), RANGES)
+    ok.update(latency_ms=2000)
+    failed = evaluate_one(q(id="b"), None, RANGES)
+    failed.update(latency_ms=127000, repeat=0)
+    s = aggregate([ok, failed])
+    assert s["errors"] == 1 and s["latency_ms_p95"] == 2000
+    st = stability([ok, failed])
+    assert st["always_fail"] == [] and st["always_pass"] == 1.0

@@ -38,8 +38,26 @@ def from_exception(exc: Exception) -> AppError:
     return AppError("GEMINI_ERROR", "Gemini request failed.", 502)
 
 
-def call(fn, retries: int = 2):
-    """Run fn(); map known failures to AppError and retry transient ones with backoff."""
+def usage_from(response) -> dict:
+    """Token counts of a generate_content response. Thinking tokens are billed as output."""
+    meta = getattr(response, "usage_metadata", None)
+
+    def count(name: str) -> int:
+        return int(getattr(meta, name, 0) or 0)
+
+    thinking = count("thoughts_token_count")
+    return {
+        "input_tokens": count("prompt_token_count"),
+        "output_tokens": count("candidates_token_count") + thinking,
+        "thinking_tokens": thinking,
+    }
+
+
+def call(fn, retries: int = 2, stats: dict | None = None):
+    """Run fn(); map known failures to AppError and retry transient ones with backoff.
+
+    If `stats` is given, the number of retries is added to stats["retries"].
+    """
     for attempt in range(retries + 1):
         try:
             return fn()
@@ -51,6 +69,8 @@ def call(fn, retries: int = 2):
             err = AppError("NETWORK", "Cannot reach Gemini. Check your internet connection.", 503)
         log.warning("Gemini call failed (%s), attempt %d", err.code, attempt + 1)
         if err.code in RETRYABLE and attempt < retries:
+            if stats is not None:
+                stats["retries"] = stats.get("retries", 0) + 1
             time.sleep(2 * (attempt + 1))
             continue
         raise err

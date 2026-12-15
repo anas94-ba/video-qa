@@ -1,13 +1,14 @@
 """Indexing (chunks + embeddings, cached on disk) and question answering with cited sources."""
 import logging
 import threading
+import time
 
 import numpy as np
 from google.genai import types
 
 from . import cache, config, demo
 from .errors import AppError
-from .gemini import call, client
+from .gemini import call, client, usage_from
 from .transcript import fetch_captions, transcribe_with_gemini
 from .utils import cited_chunks, ensure_within_limit, fmt, make_chunks, video_id_from
 
@@ -81,7 +82,7 @@ def _clean_history(history: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def _generate(hits: list[dict], question: str, history: list[dict]) -> str:
+def _generate(hits: list[dict], question: str, history: list[dict]) -> tuple[str, dict]:
     context = "\n".join(f"[{fmt(c['start'])}] {c['text']}" for c in hits)
     prompt = f"""You answer questions about a video using ONLY the transcript excerpts below.
 Rules:
@@ -98,11 +99,12 @@ Conversation so far:
 {_clean_history(history)}
 
 Question: {question}"""
-    r = call(lambda: client().models.generate_content(model=config.CHAT_MODEL, contents=prompt))
+    stats: dict = {}
+    r = call(lambda: client().models.generate_content(model=config.CHAT_MODEL, contents=prompt), stats=stats)
     text = (r.text or "").strip()
     if not text:
         raise AppError("EMPTY_RESPONSE", "Gemini returned no answer (maybe blocked by a safety filter). Rephrase the question.", 502)
-    return text
+    return text, {**usage_from(r), "retries": stats.get("retries", 0)}
 
 
 def retrieve(item: dict, question: str) -> list[dict]:
@@ -118,13 +120,16 @@ def answer_question(video_id: str, question: str, history: list[dict]) -> dict:
     if not item:
         raise AppError("NOT_INDEXED", "Prepare the video first.", 404)
 
+    started = time.perf_counter()
     ranked = retrieve(item, question)
+    retrieved_at = time.perf_counter()
     hits = sorted((r["chunk"] for r in ranked), key=lambda c: c["start"])
 
     if config.DEMO_MODE:
-        text = demo.answer(question, [(r["score"], r["chunk"]) for r in ranked[:2]])
+        text, usage = demo.answer(question, [(r["score"], r["chunk"]) for r in ranked[:2]]), None
     else:
-        text = _generate(hits, question, history)
+        text, usage = _generate(hits, question, history)
+    finished = time.perf_counter()
 
     def pack(c):
         snippet = c["text"] if len(c["text"]) <= 240 else c["text"][:240] + "…"
@@ -135,4 +140,7 @@ def answer_question(video_id: str, question: str, history: list[dict]) -> dict:
         "sources": [pack(c) for c in cited_chunks(text, hits)],      # chunks the answer cites
         "retrieved": [fmt(c["start"]) for c in hits],                  # everything the model was shown
         "ranked": [{"start": int(r["chunk"]["start"]), "score": round(r["score"], 4)} for r in ranked],
+        "usage": usage,                                                # chat tokens and retries (None in demo mode)
+        "timings_ms": {"retrieve": round((retrieved_at - started) * 1000),
+                       "generate": round((finished - retrieved_at) * 1000)},
     }
