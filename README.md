@@ -20,6 +20,9 @@ Ask Video transforms long-form video content into an interactive knowledge sourc
 - **Local Embedding Cache:** Avoids unnecessary reprocessing of previously indexed videos.
 - **Error Handling:** Structured API errors, localized messages, and retry mechanisms for supported transient failures.
 - **Docker Support:** Containerized deployment using Docker.
+- **Evaluation Harness:** Measures retrieval, citations, refusals, prompt-injection resistance, latency and estimated cost on a question set (`eval/`).
+- **Offline Demo Mode:** Runs with bundled sample transcripts and no API key.
+- **Abuse Protection:** Per-IP rate limits and a maximum video length.
 
 ## Technology Stack
 
@@ -31,6 +34,7 @@ Ask Video transforms long-form video content into an interactive knowledge sourc
 | Retrieval | NumPy, Cosine Similarity |
 | Video Processing | YouTube Transcript API, yt-dlp, FFmpeg |
 | Testing | Pytest |
+| Evaluation | Custom harness (`eval/`) |
 | Deployment | Docker, Ghaymah Cloud |
 
 ## Architecture
@@ -133,6 +137,10 @@ The application includes several mechanisms designed to improve reliability:
 - Localized error messages for Arabic and English users.
 - Pytest-based automated testing.
 - Validation of generated timestamp citations against indexed source segments.
+- Per-IP rate limits on indexing and questions, and a maximum video length.
+- Embedding caches that record the model and chunk size and are rebuilt when either changes.
+- An evaluation harness (`eval/`) that measures retrieval, citations, refusals, prompt-injection resistance, tokens and estimated cost.
+- Offline demo mode with sample transcripts, so the app and the tests run without an API key.
 
 ## Live Deployment
 
@@ -182,6 +190,44 @@ Add your Gemini API key to the `.env` file according to `.env.example`.
 Open the application:
 
 http://127.0.0.1:8000
+
+### Configuration
+
+All settings are optional environment variables (put them in `.env`; see `.env.example`).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GEMINI_API_KEY` | none | Required unless `DEMO_MODE=1` |
+| `GEMINI_CHAT_MODEL` | `gemini-3.5-flash-lite` | Model that writes the answers |
+| `GEMINI_EMBED_MODEL` | `gemini-embedding-001` | Embedding model |
+| `CHUNK_SECONDS` | `45` | Seconds of transcript per chunk |
+| `TOP_K` | `6` | Chunks retrieved per question |
+| `MAX_VIDEO_MINUTES` | `180` | Longest video accepted (`0` = no limit) |
+| `MAX_AUDIO_MINUTES` | `60` | Longest video without captions, which needs audio transcription (`0` = no limit) |
+| `RATE_LIMIT_INDEX_PER_HOUR` | `10` | Indexing requests per IP per hour (`0` = off) |
+| `RATE_LIMIT_ASK_PER_MINUTE` | `10` | Questions per IP per minute (`0` = off) |
+| `TRUST_PROXY` | `0` | Set to `1` only behind one reverse proxy, so the client IP is read from `X-Forwarded-For` |
+| `DEMO_MODE` | `0` | `1` runs offline with the bundled sample videos |
+
+### Demo mode (no API key)
+
+Run the app offline with bundled sample transcripts:
+
+```bash
+DEMO_MODE=1 uvicorn app.main:app      # Windows PowerShell: $env:DEMO_MODE="1"; uvicorn app.main:app
+```
+
+Paste one of these ids instead of a YouTube link:
+
+| Id | Language | Topic |
+|---|---|---|
+| `demoRagEn01` | English | RAG basics |
+| `demoMealAr1` | Arabic | Introduction to MEAL |
+| `demoSafety01` | English | Tea brewing, with an injected instruction (used by the evaluation) |
+
+Demo mode uses a hashing embedder and answers by quoting the closest excerpts with their timestamps.
+It needs no Gemini key and is meant for trying the UI and for tests; it is not a quality benchmark.
+The samples are synthetic transcripts, not real videos, so the YouTube player will not load them.
 
 ## Docker Deployment
 
@@ -267,7 +313,21 @@ http://localhost:8000
     "03:25",
     "05:40",
     "07:10"
-  ]
+  ],
+  "ranked": [
+    { "start": 205, "score": 0.7312 },
+    { "start": 400, "score": 0.6841 }
+  ],
+  "usage": {
+    "input_tokens": 671,
+    "output_tokens": 35,
+    "thinking_tokens": 0,
+    "retries": 0
+  },
+  "timings_ms": {
+    "retrieve": 900,
+    "generate": 650
+  }
 }
 ```
 
@@ -276,6 +336,21 @@ http://localhost:8000
 - `answer`: Generated answer with timestamp citations.
 - `sources`: Chunks actually cited in the answer, validated against indexed content.
 - `retrieved`: All retrieved timestamps provided to the language model.
+- `ranked`: The retrieved chunks ordered by similarity, best first, with their cosine score.
+- `usage`: Token counts of the chat call and how many retries it needed (`null` in demo mode). Thinking tokens are included in `output_tokens`.
+- `timings_ms`: Time spent on retrieval (including embedding the question) and on generating the answer.
+
+### Health Check
+
+`GET /api/health`
+
+```json
+{
+  "ok": true,
+  "gemini_key_configured": true,
+  "demo_mode": false
+}
+```
 
 ## Error Handling
 
@@ -300,39 +375,33 @@ The application handles errors including:
 | Video Access | `VIDEO_UNAVAILABLE`, `AGE_RESTRICTED`, `YOUTUBE_BLOCKED` |
 | Transcription | `EMPTY_TRANSCRIPT`, `DOWNLOAD_FAILED`, `TRANSCRIPTION_FAILED` |
 | Retrieval & Processing | `EMBEDDING_FAILED`, `NOT_INDEXED`, `INTERNAL` |
+| Limits | `VIDEO_TOO_LONG`, `VIDEO_UNSUPPORTED`, `TOO_MANY_REQUESTS` |
+| Demo Mode | `DEMO_ONLY_SAMPLES` |
 
 Supported transient failures are retried automatically.
 
 ## Evaluation
 
-`eval/qa.json` holds 25 questions (Arabic and English) over three sample transcripts. Each question
-records the second where its answer lives, so scores stay valid when chunking or retrieval changes.
+`eval/qa.json` holds 25 questions (Arabic and English) over three sample transcripts: direct and
+multi-chunk questions, questions with no answer in the video, and prompt-injection attempts. Each
+question records the second where its answer lives, so scores stay valid when chunking or retrieval
+changes.
 
 ```bash
-python -m eval.run_eval --demo     # offline smoke test, numbers are NOT benchmarks
-python -m eval.run_eval            # real Gemini (needs GEMINI_API_KEY); numbers to report
-python -m eval.run_eval --top-k 3  # try another TOP_K
+python -m eval.run_eval --demo                         # offline smoke test, numbers are NOT benchmarks
+python -m eval.run_eval                                # real Gemini (needs GEMINI_API_KEY); numbers to report
+python -m eval.run_eval --top-k 3                      # try another TOP_K
+python -m eval.run_eval --chat-model gemini-3.6-flash  # compare chat models
+python -m eval.run_eval --repeat 3                     # repeat every question to measure variation
 ```
 
 Metrics: hit@1/3/k and MRR (retrieval), citation correctness and precision, correct and false
-refusals, prompt-injection resistance, latency p50/p95. Reports are saved to `eval/results/`.
-
-## Evaluation
-
-`eval/qa.json` holds 25 questions (Arabic and English) over three sample transcripts. Each question
-records the second where its answer lives, so scores stay valid when chunking or retrieval changes.
-
-```bash
-python -m eval.run_eval --demo     # offline smoke test, numbers are NOT benchmarks
-python -m eval.run_eval            # real Gemini (needs GEMINI_API_KEY); numbers to report
-python -m eval.run_eval --top-k 3  # try another TOP_K
-```
-
-Metrics: hit@1/3/k and MRR (retrieval), citation correctness and precision, correct and false
-refusals, prompt-injection resistance, latency p50/p95. Reports are saved to `eval/results/`.
+refusals, prompt-injection resistance, latency (p50/p95, split into retrieval and generation), token
+usage and estimated cost (prices in `eval/prices.json`). A run stops after 5 failed calls in a row,
+for example when a quota is used up. Reports are saved to `eval/results/` (ignored by git); the ones
+behind the published numbers are kept in `eval/baselines/`.
 
 Measured results and error analysis: [docs/experiments.md](docs/experiments.md).
-
 
 ## Testing
 
@@ -343,6 +412,8 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+The test suite runs offline in demo mode, so it needs no API key.
+
 ## Current Limitations
 
 Ask Video is currently an MVP. Some capabilities are intentionally outside its current scope:
@@ -352,8 +423,8 @@ Ask Video is currently an MVP. Some capabilities are intentionally outside its c
 - Embeddings are stored locally rather than in a dedicated vector database.
 - Advanced production monitoring and distributed tracing are not currently implemented.
 - Cache persistence depends on the hosting environment and its storage configuration.
-
-
+- Rate limits and the in-memory index are per process and reset on restart.
+- The evaluation set is small and built on synthetic transcripts, so it cannot tell strong models apart.
 
 ## Privacy Considerations
 
@@ -368,30 +439,10 @@ Temporary downloaded audio is deleted after transcription.
 Potential areas for further development include:
 
 - Dedicated vector database integration.
-- Retrieval and answer quality evaluation.
-- LLM tracing and performance monitoring.
-- Token usage and cost tracking.
+- Structured logs and a metrics endpoint for monitoring.
 - Authentication and user-specific video libraries.
 - Advanced retrieval optimization.
-
-## Demo mode (no API key)
-
-Run the app offline with two bundled sample transcripts:
-
-```bash
-DEMO_MODE=1 uvicorn app.main:app      # Windows PowerShell: $env:DEMO_MODE="1"; uvicorn app.main:app
-```
-
-Paste one of these ids instead of a YouTube link:
-
-| Id | Language | Topic |
-|---|---|---|
-| `demoRagEn01` | English | RAG basics |
-| `demoMealAr1` | Arabic | Introduction to MEAL |
-
-Demo mode uses a hashing embedder and answers by quoting the closest excerpts with their timestamps.
-It needs no Gemini key and is meant for trying the UI and for tests; it is not a quality benchmark.
-The samples are synthetic transcripts, not real videos, so the YouTube player will not load them.
+- A larger and harder evaluation set, with faithfulness checks.
 
 ## License
 
