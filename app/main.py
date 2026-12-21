@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from . import config, rag
 from .errors import AppError
 from .ratelimit import RateLimiter, client_ip
+from fastapi.staticfiles import StaticFiles
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("askvideo")
@@ -96,3 +97,5 @@ def health():
 @app.get("/")
 def home():
     return FileResponse(config.STATIC_DIR / "index.html")
+
+app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")
